@@ -23,13 +23,13 @@ def _line(ax, w, **style):
     ax.plot(ends[:, 0], ends[:, 1], **style)
 
 
-def plot_boundaries(X, y, pocket_w, bayes_w, path):
+def plot_boundaries(X, y, pocket_w, bayes_w, path, limit=4):
     fig, ax = plt.subplots(figsize=(8, 5.5))
     for cls, color, name in [(0, BLUE, "Class 0"), (1, ORANGE, "Class 1")]:
         ax.scatter(*X[y == cls].T, s=14, alpha=0.5, color=color, label=name)
     _line(ax, pocket_w, color=INK, ls="--", lw=2, label="Pocket perceptron")
     _line(ax, bayes_w, color=INK, lw=2, label="Bayes boundary")
-    ax.set(xlim=(-4, 4), ylim=(-4, 4), xlabel="Feature $x_1$", ylabel="Feature $x_2$",
+    ax.set(xlim=(-limit, limit), ylim=(-limit, limit), xlabel="Feature $x_1$", ylabel="Feature $x_2$",
            title="Overlapping Gaussian data and decision boundaries")
     ax.grid(alpha=0.2)
     ax.legend(loc="upper left", fontsize=9)

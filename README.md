@@ -72,6 +72,7 @@ If the perceptron had converged, this line would drop to zero and stay there. In
 pip install -r requirements.txt
 python main.py            # run the experiment
 python main.py --seed 7   # try a different universe
+streamlit run app.py      # open the interactive app
 python -m pytest          # check that everything works
 ```
 
@@ -118,6 +119,7 @@ $$w = \Sigma^{-1}(\mu_1 - \mu_0), \qquad b = -\tfrac{1}{2} \, w^T(\mu_0 + \mu_1)
 
 ```
 main.py              runs the experiment
+app.py               Streamlit app
 src/data.py          creates the two clouds
 src/perceptron.py    perceptron and pocket algorithm
 src/bayes.py         Bayes boundary and theoretical accuracy

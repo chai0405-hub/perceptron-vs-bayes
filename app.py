@@ -1,13 +1,40 @@
 """Streamlit app. Run with: streamlit run app.py"""
 from io import BytesIO
 
+import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
 
-from src import data, plots
+from src import plots
 from src.bayes import bayes_accuracy, bayes_weights
 from src.metrics import accuracy, confusion_matrix
 from src.perceptron import predict, train
+
+
+def sample(n_per_class, rng, mean_0, mean_1, cov):
+    """Draw n_per_class points from each Gaussian and shuffle them."""
+    X = np.vstack([rng.multivariate_normal(mean_0, cov, n_per_class),
+                   rng.multivariate_normal(mean_1, cov, n_per_class)])
+    y = np.repeat([0, 1], n_per_class)
+    order = rng.permutation(len(y))
+    return X[order], y[order]
+
+
+def draw_boundaries(X, y, pocket_w, bayes_w, limit, path):
+    fig, ax = plt.subplots(figsize=(8, 5.5))
+    for cls, color in [(0, "#2a78d6"), (1, "#eb6834")]:
+        ax.scatter(*X[y == cls].T, s=14, alpha=0.5, color=color, label=f"Class {cls}")
+    x2 = np.array([-limit, limit])
+    for w, style, name in [(pocket_w, "--", "Pocket perceptron"), (bayes_w, "-", "Bayes boundary")]:
+        if w[0] != 0:  # solve w1*x1 + w2*x2 + b = 0 for x1
+            ax.plot(-(w[1] * x2 + w[2]) / w[0], x2, style, color="#0b0b0b", lw=2, label=name)
+    ax.set(xlim=(-limit, limit), ylim=(-limit, limit), xlabel="Feature $x_1$",
+           ylabel="Feature $x_2$", title="Gaussian data and decision boundaries")
+    ax.grid(alpha=0.2)
+    ax.legend(loc="upper left", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
 
 
 @st.cache_data(max_entries=50)
@@ -15,8 +42,8 @@ def run_experiment(distance, correlation, epochs, seed):
     mean_0, mean_1 = np.array([-distance / 2, 0.0]), np.array([distance / 2, 0.0])
     cov = np.array([[1.0, correlation], [correlation, 1.0]])
     rng = np.random.default_rng(seed)
-    X, y = data.make_dataset(400, rng, mean_0, mean_1, cov)
-    X_test, y_test = data.make_dataset(1000, rng, mean_0, mean_1, cov)
+    X, y = sample(400, rng, mean_0, mean_1, cov)
+    X_test, y_test = sample(1000, rng, mean_0, mean_1, cov)
 
     final_w, pocket_w, errors = train(X, y, epochs=epochs, rng=rng)
     bayes_w = bayes_weights(mean_0, mean_1, cov)
@@ -28,8 +55,7 @@ def run_experiment(distance, correlation, epochs, seed):
     cm = confusion_matrix(y_test, predict(bayes_w, X_test))
 
     images = {name: BytesIO() for name in ("boundaries", "errors", "confusion")}
-    plots.plot_boundaries(X, y, pocket_w, bayes_w, images["boundaries"],
-                          limit=max(4, distance / 2 + 3))
+    draw_boundaries(X, y, pocket_w, bayes_w, max(4, distance / 2 + 3), images["boundaries"])
     plots.plot_errors(errors, images["errors"])
     plots.plot_confusion(cm, images["confusion"])
     return (scores, errors, bayes_accuracy(mean_0, mean_1, cov),
